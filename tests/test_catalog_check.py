@@ -18,7 +18,7 @@ class Checks(unittest.TestCase):
 
     def test_clean_quoted_csv(self):
         report = self.check(HEADER + 'X,"Cup, clear",2.50,USD,https://example.com/1.jpg\n')
-        self.assertEqual(report, {"rows": 1, "flagged_rows": 0, "issues": []})
+        self.assertEqual((report["rows"], report["flagged_rows"], report["issues"]), (1, 0, []))
 
     def test_all_sample_issues(self):
         with (ROOT / "examples/catalog.csv").open(newline="") as source:
@@ -64,6 +64,46 @@ class Checks(unittest.TestCase):
             bad = subprocess.run(command + [str(file)], capture_output=True, text=True)
             self.assertEqual(bad.returncode, 2)
             self.assertIn("Missing columns", bad.stderr)
+
+
+    def test_listing_export_uses_original_headers(self):
+        with (ROOT / "examples/listing-export.txt").open(newline="") as source:
+            report = audit(source, profile="auto")
+        self.assertEqual(report["schema"]["profile"], "listing-export")
+        self.assertEqual(report["schema"]["unchecked_fields"], ["currency", "image_url"])
+        self.assertEqual([i["code"] for i in report["issues"]], ["DUPLICATE_SKU", "BAD_PRICE"])
+        self.assertEqual(report["rows"], 3)
+
+    def test_chinese_headers_and_custom_mapping(self):
+        text = "店内编号;商品名称;销售价格;币种;主图链接\n100;杯子;12.30;USD;https://example.com/a\n"
+        report = audit(io.StringIO(text), overrides={"sku": "店内编号"})
+        self.assertEqual(report["issues"], [])
+        self.assertEqual(report["schema"]["columns"]["sku"], "店内编号")
+
+    def test_ambiguous_and_conflicting_mapping(self):
+        with self.assertRaisesRegex(ValueError, "Multiple columns"):
+            audit(io.StringIO("sku,seller-sku,price\nA,B,2\n"), profile="auto")
+        with self.assertRaisesRegex(ValueError, "cannot map"):
+            audit(io.StringIO("sku,price\nA,2\n"), profile="listing-export",
+                  overrides={"title": "price"})
+
+    def test_blank_required_listing_fields(self):
+        report = audit(io.StringIO("seller-sku,price,item-name,image-url\nA,,,\n"), profile="auto")
+        self.assertEqual([(i["field"], i["code"]) for i in report["issues"]], [("price", "REQUIRED")])
+
+    def test_no_rows_is_not_a_pass(self):
+        with self.assertRaisesRegex(ValueError, "No product rows"):
+            self.check(HEADER)
+
+    def test_utf16_schema_only_excludes_row_values(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "export.txt"
+            path.write_text("seller-sku\tprice\nPRIVATE-ITEM\t0\n", encoding="utf-16")
+            result = subprocess.run([sys.executable, str(ROOT / "catalog_check.py"),
+                                     str(path), "--schema-only"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0)
+        self.assertNotIn("PRIVATE-ITEM", result.stdout)
+        self.assertEqual(json.loads(result.stdout)["columns"], {"sku": "seller-sku", "price": "price"})
 
 
 if __name__ == "__main__":
