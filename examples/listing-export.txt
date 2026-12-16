@@ -1,0 +1,4 @@
+seller-sku	item-name	price	quantity
+MUG-001	Glass mug	12.90	8
+MUG-002	Travel mug	9.50	10
+MUG-001	Glass mug duplicate	-1	3
