@@ -1,5 +1,29 @@
 # FBM Catalog Check
 
+## Review an inventory change in 30 seconds
+
+```sh
+python3 catalog_diff.py examples/before.txt examples/after.txt
+```
+
+The fictional demo flags a price drop from 19.99 to 12.99 and stock falling from 7 to 0.
+It also lists SKUs present only in one file. Those are differences in these files, not
+proof of marketplace removals. To try on your own data, substitute complete before/after
+exports from **the same store, marketplace, report type, and filters**. The program does not
+know where a file came from; if currency columns are absent, it cannot verify the currency.
+It does not apply changes on Amazon.
+
+- Default price alert: absolute change of at least 20%; adjust with `--price-alert-pct 10`.
+- Blank price/quantity is unknown, never zero. Missing quantity columns, duplicate SKUs,
+  inconsistent rows, conflicting explicit currencies, and zero SKU overlap stop the comparison.
+- `--summary-only` omits SKUs and cell values from successful output. `--json` includes them.
+- Exit status: 0 no alerts (other changes can still exist), 1 alerts, 2 invalid input.
+
+Generated examples and automated checks are reproducible; real seller verification is
+still pending. To help test it, see [the pilot checklist](PILOT.md).
+
+## Check a single file
+
 A small offline checker for a staging spreadsheet **before** preparing a marketplace upload. It reports blank required cells, duplicate SKUs, non-positive prices, currency-format mistakes, malformed image links, and rows with the wrong number of columns. It does not modify the source file, upload data, or fetch links.
 
 ## Run it
@@ -33,3 +57,32 @@ Extra columns are ignored. UTF-8 files with a byte-order mark are supported. A r
 Found a CSV format the checker misreads? Share an anonymized example with invented SKUs and no seller, supplier or customer data. Add a test to `tests/test_catalog_check.py` if you submit a fix.
 
 MIT licensed. The example data is fictional.
+
+## Read a listing export without renaming columns (v0.2)
+
+Pass the original delimited text file. Auto mode recognizes CSV, tabs and semicolons, UTF-8 and UTF-16 with BOM. A `seller-sku`/ `Seller SKU` header selects listing-export mode; otherwise the original staging checks apply. Listing-export mode requires only SKU and price; it explicitly lists absent fields as unchecked and does not infer a currency. When an optional column exists, populated values are checked, but blank cells in optional columns are not required. The checker does not inspect inventory quantity.
+
+```sh
+python3 catalog_check.py examples/listing-export.txt
+python3 catalog_check.py path/to/original-export.txt --schema-only
+python3 catalog_check.py path/to/export.csv --profile listing-export --column 'sku=Internal SKU'
+```
+
+Use `--schema-only` to see the recognized headers without exposing product data. For unsupported headers, use `--column FIELD=HEADER` rather than editing the export. For an older Chinese text export, try `--encoding gb18030` if UTF-8 decoding fails. Native XLSX files are not supported. `examples/listing-export.txt` is synthetic, not a real store export or an official template. Amazon's [inventory report help](https://sellercentral.amazon.com/help/hub/reference/external/G561?locale=en-US) describes the tab-delimited download.
+
+## v0.2.1: Amazon inventory report compatibility
+
+CLI tests cover three English, UTF-8 BOM, tab-delimited layouts documented by
+[Amazon](https://developer-docs.amazon.com/sp-api/docs/report-type-values-inventory):
+Inventory Report, Open Listings Report Lite, and All Listings Report.
+The tests use fictional records, not exports from seller accounts. Nonempty quantities
+must be nonnegative whole numbers for this check; zero is valid, and blank quantities
+are not flagged. Nothing connects to Amazon or modifies the report.
+
+```sh
+python3 catalog_check.py inventory.txt --summary-only
+python3 -m unittest discover -s tests -v
+```
+
+Summary mode reports counts only (no SKUs or cell values). Other locales and report types
+have not been verified, and the checks do not assess marketplace compliance.
