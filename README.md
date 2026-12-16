@@ -60,7 +60,7 @@ MIT licensed. The example data is fictional.
 
 ## Read a listing export without renaming columns (v0.2)
 
-Pass the original delimited text file. Auto mode recognizes CSV, tabs and semicolons, UTF-8 and UTF-16 with BOM. A `seller-sku`/ `Seller SKU` header selects listing-export mode; otherwise the original staging checks apply. Listing-export mode requires only SKU and price; it explicitly lists absent fields as unchecked and does not infer a currency. When an optional column exists, populated values are checked, but blank cells in optional columns are not required. The checker does not inspect inventory quantity.
+Pass the original delimited text file. Auto mode recognizes CSV, tabs and semicolons, UTF-8 and UTF-16 with BOM. A `seller-sku`/ `Seller SKU` header selects listing-export mode; otherwise the original staging checks apply. Listing-export mode requires only SKU and price; it explicitly lists absent fields as unchecked and does not infer a currency. When an optional column exists, populated values are checked, but blank cells in optional columns are not required. When a quantity column is present, nonblank quantities are checked for whole numbers of zero or more.
 
 ```sh
 python3 catalog_check.py examples/listing-export.txt
