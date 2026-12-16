@@ -1,0 +1,5 @@
+sku,title,price,currency,image_url
+CUP-001,Clear glass cup,12.90,USD,https://example.com/cup.jpg
+CUP-002,,8.00,USD,
+CUP-001,Small glass cup,0,usd,example.com/glass.jpg
+CUP-003,Travel cup,13.80,USD,https://example.com/travel-cup.jpg
