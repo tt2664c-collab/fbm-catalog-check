@@ -49,6 +49,9 @@ class Checks(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertFalse(valid_image_url(url))
 
+    def test_valid_ipv6_image_host(self):
+        self.assertTrue(valid_image_url("https://[2001:db8::1]/image.png"))
+
     def test_cli_exit_codes_and_bom(self):
         command = [sys.executable, str(ROOT / "catalog_check.py")]
         result = subprocess.run(command + [str(ROOT / "examples/catalog.csv"), "--json"],

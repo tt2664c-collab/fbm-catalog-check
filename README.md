@@ -1,5 +1,29 @@
 # FBM Catalog Check
 
+## Shopify: check bulk inventory edits before import
+
+```sh
+python3 shopify_preflight.py examples/shopify-planned.csv --fresh-export examples/shopify-fresh.csv --only-location East
+```
+
+Use an **Inventory → All states** UTF-8 CSV, not the Available-only CSV or product-catalog CSV.
+Before importing, check what will change, whether quantities go to zero, whether a
+different warehouse was edited, and whether quantity protection was disabled by a blank
+current value. With an optional fresh, unedited export from the same store and locations,
+the checker also spots changed or missing reference targets.
+
+It matches handle + option values + location + bin (when present), not just SKU. Blank
+new values leave quantities alone; negative whole numbers and `Not stocked` are accepted
+as Shopify inputs. A new `Not stocked` setting is flagged for review when replacing a number.
+Duplicate targets, invalid quantities and missing keys are errors. Exit codes: 0 clean,
+1 needs review, 2 invalid file or rows. Add `--summary-only` for shareable issue counts
+without product identifiers or location names in successful output.
+
+The tool reads files locally. Shopify is the final authority at import time, and the
+fresh export can itself become stale. This checks **quantity changes only**; it does not
+approve the whole import, such as dimensions, bins, HS codes or COO modifications.
+The demo uses fictional products. See [Shopify's format guide](https://help.shopify.com/en/manual/inventory-and-locations/setup/inventory-csv).
+
 ## Review an inventory change in 30 seconds
 
 ```sh

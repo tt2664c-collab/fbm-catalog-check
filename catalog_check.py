@@ -1,6 +1,7 @@
 """Offline validation for a seller's product staging CSV."""
 import argparse
 import csv
+from ipaddress import IPv6Address
 import json
 import re
 import sys
@@ -12,7 +13,7 @@ STAGING_REQUIRED = ("sku", "title", "price", "currency", "image_url")
 FIELDS = STAGING_REQUIRED + ("quantity",)
 LISTING_REQUIRED = ("sku", "price")
 ALIASES = {
-    "quantity": ("quantity", "available quantity", "库存", "可售数量"),
+    "quantity": ("quantity", "available quantity", "库存", "可售数量", "数量"),
     "sku": ("sku", "seller sku", "merchant sku", "卖家sku", "卖家 sku", "商品sku", "商品 sku"),
     "title": ("title", "item name", "product name", "商品名称", "商品标题", "标题"),
     "price": ("price", "listing price", "价格", "售价", "销售价格"),
@@ -28,6 +29,8 @@ def valid_image_url(url):
     try:
         parsed = urlsplit(url)
         _ = parsed.port
+        if parsed.netloc.startswith("["):
+            IPv6Address(parsed.hostname or "")
         return (parsed.scheme in {"http", "https"} and bool(parsed.hostname)
                 and parsed.username is None and parsed.password is None)
     except ValueError:
@@ -66,14 +69,21 @@ def prepare(source, profile, overrides, delimiter):
     header = [normalize(name) for name in raw_header]
     if not header:
         raise ValueError("Missing header.")
-    if "" in header or len(header) != len(set(header)):
-        raise ValueError("Header has blank or duplicated column names.")
+    if "" in header:
+        raise ValueError("Header has blank column names.")
     if profile == "auto":
         has_staging = all(set(header).intersection(ALIASES[field]) for field in STAGING_REQUIRED)
         is_amazon_inventory = (delimiter == "\t" and
                                {"sku", "asin", "price", "quantity"}.issubset(header))
+        is_localized_amazon = (delimiter == "\t" and
+                               {"卖家 sku", "价格", "数量"}.issubset(header))
         profile = ("listing-export" if "seller sku" in header or
-                   (is_amazon_inventory and not has_staging) else "staging")
+                   ((is_amazon_inventory or is_localized_amazon) and not has_staging)
+                   else "staging")
+    # Localized Amazon exports may repeat unmapped placeholders. A duplicate
+    # source for any field the tool actually reads still fails in the mapping below.
+    if profile == "staging" and len(header) != len(set(header)):
+        raise ValueError("Staging header has duplicated column names.")
     required = STAGING_REQUIRED if profile == "staging" else LISTING_REQUIRED
     index = {}
     for name in FIELDS:

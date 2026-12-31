@@ -1,0 +1,5 @@
+Handle,Option 1 Value,SKU,Location,Bin name,On hand (current),On hand (new),Available (not editable)
+demo-cup,Blue,DEMO-A,East,B-01,12,0,12
+demo-cup,Blue,DEMO-A,West,B-02,8,12,8
+demo-tray,Default Title,DEMO-B,East,A-01,,6,5
+demo-bowl,Default Title,DEMO-C,East,A-02,4,,4
