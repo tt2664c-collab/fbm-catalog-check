@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.0 preview
+- Preflight Shopify All states inventory edits without signing in or uploading a file.
+- Check intended locations, stock-to-zero, lost safeguards, duplicate targets and optionally drift versus a fresh export.
+- Recognize one documented-in-the-field Chinese All Listings header shape, including the 数量 column.
+- Tolerate repeated discarded columns in listing exports; still fail on duplicate fields used by the checker.
+- Add a regression with fictional records and clarify how to verify alerts in a seller pilot.
+
 ## v0.3.0
 - Compare inventory snapshots by SKU; highlight configurable price moves and stock falling to zero.
 - Distinguish SKUs appearing in only one snapshot from known inventory or offer changes.

@@ -1,5 +1,23 @@
 # FBM 商品资料检查器
 
+## Shopify：批量导入库存之前，先看看会改到哪里
+
+```sh
+python3 shopify_preflight.py examples/shopify-planned.csv --fresh-export examples/shopify-fresh.csv --only-location East
+```
+
+支持 Shopify **库存 → All states（所有状态）** 的 UTF-8 CSV，不支持 Available 简表或商品目录。
+导入前能查是否改到了不打算动的仓库、库存是否会归零、当前库存值是否被清空。
+还可以拿同一店铺、同一批仓库的最新未编辑导出核对，提前发现库存已变化或对象已经对不上的行。
+
+按商品 Handle、规格、仓库和可选货位匹配，不拿 SKU 当唯一键。新数量空白不会改库存，
+负整数和 `Not stocked` 是合法输入。重复目标、非整数、缺必要标识报错。
+退出码 0 正常、1 需复核、2 输入有误。加 `--summary-only` 时，正常输出只含计数。
+
+全部在本地检查，不连后台也不修改文件。它只核对库存数量，不校验货位修改、商品尺寸、
+报关编码等其他字段；最新导出的数据也可能在正式导入前变化。示例使用虚构商品。
+[Shopify 官方格式说明](https://help.shopify.com/en/manual/inventory-and-locations/setup/inventory-csv)
+
 ## 30 秒看懂一次库存对比
 
 ```sh
